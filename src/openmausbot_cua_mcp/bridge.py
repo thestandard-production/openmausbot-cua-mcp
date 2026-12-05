@@ -153,6 +153,20 @@ def resolve_connection() -> ConnectionInfo:
     )
 
 
+# Subcommands that talk to the running daemon and accept ``--socket``.
+# cua-driver 0.63+ rejects ``--socket`` on local-only subcommands
+# (``list-tools``, ``describe``, ``skills``, ``check-update``, ...) with exit 64,
+# and does not honour ``CUA_DRIVER_SOCKET``, so the flag must be placed per subcommand.
+SOCKET_SUBCOMMANDS = frozenset({"call", "status"})
+
+
+def build_cua_argv(command: Path, socket_path: Path, arguments: list[str]) -> list[str]:
+    """Return the argv for one cua-driver invocation, adding ``--socket`` only where accepted."""
+    if arguments and arguments[0] in SOCKET_SUBCOMMANDS:
+        return [str(command), arguments[0], "--socket", str(socket_path), *arguments[1:]]
+    return [str(command), *arguments]
+
+
 def run_cua(arguments: list[str], timeout: int = DEFAULT_TIMEOUT_SECONDS) -> CommandResult:
     """Run one cua-driver CLI command against OpenMausBot's current embedded daemon."""
     connection = resolve_connection()
@@ -169,8 +183,9 @@ def run_cua(arguments: list[str], timeout: int = DEFAULT_TIMEOUT_SECONDS) -> Com
     max_output = int(os.environ.get("OPENMAUSBOT_CUA_MAX_OUTPUT_CHARS", DEFAULT_MAX_OUTPUT_CHARS))
     try:
         result = subprocess.run(
-            [str(connection.command), "--socket", str(connection.socket_path), *arguments],
+            build_cua_argv(connection.command, connection.socket_path, arguments),
             env=environment,
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=timeout,

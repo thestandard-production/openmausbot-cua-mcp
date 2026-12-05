@@ -67,7 +67,7 @@ Copy [`examples/codex.toml`](examples/codex.toml) into your Codex configuration.
 | `openmausbot_get_companion_settings` | Read companion settings |
 | `openmausbot_set_companion_setting` | Atomically update one existing companion setting |
 | `openmausbot_cua_skills_status` | Check agent skill-pack installation |
-| `openmausbot_cua_permissions_status` | Check Accessibility and Screen Recording status |
+| `openmausbot_cua_permissions_status` | Check Accessibility and Screen Recording status of the OpenMausBot daemon (read-only, no prompts) |
 | `openmausbot_cua_check_update` | Check for cua-driver updates without installing |
 
 Typical sequence:

@@ -115,3 +115,17 @@ def test_mcp_write_tools_are_disabled_without_environment(monkeypatch) -> None:
             "paired session token"
         ),
     }
+
+
+def test_permissions_status_asks_embedded_daemon_read_only(monkeypatch) -> None:
+    from openmausbot_cua_mcp import server
+
+    seen: list[list[str]] = []
+
+    class _Result:
+        def as_dict(self):
+            return {"ok": True}
+
+    monkeypatch.setattr(server, "run_cua", lambda args, **_: seen.append(args) or _Result())
+    assert server.openmausbot_cua_permissions_status() == {"ok": True}
+    assert seen == [["call", "check_permissions", '{"prompt":false}']]
