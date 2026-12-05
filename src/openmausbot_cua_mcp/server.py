@@ -214,8 +214,13 @@ def openmausbot_cua_skills_status() -> dict[str, Any]:
     },
 )
 def openmausbot_cua_permissions_status() -> dict[str, Any]:
-    """Report Accessibility and Screen Recording permission status."""
-    return _read_only_command(["permissions", "status"])
+    """Report Accessibility and Screen Recording status of the OpenMausBot daemon.
+
+    Asks the embedded daemon (read-only, no prompts). The standalone
+    ``cua-driver permissions status`` checks /Applications/CuaDriver.app and the
+    calling terminal instead, which is wrong for OpenMausBot's embedded driver.
+    """
+    return _read_only_command(["call", "check_permissions", '{"prompt":false}'])
 
 
 @mcp.tool(

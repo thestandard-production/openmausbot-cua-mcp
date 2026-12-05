@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from openmausbot_cua_mcp.bridge import (
+    build_cua_argv,
     read_companion_settings,
     resolve_connection,
     run_cua,
@@ -62,12 +63,45 @@ def test_run_cua_passes_socket_and_json_without_shell(tmp_path: Path, monkeypatc
 
     assert result.ok is True
     assert payload["argv"] == [
+        "call",
         "--socket",
         str(socket_path),
-        "call",
         "get_screen_size",
         "{}",
     ]
+
+
+def test_socket_only_added_for_daemon_subcommands(tmp_path: Path) -> None:
+    driver = tmp_path / "cua-driver"
+    socket_path = tmp_path / "d.sock"
+    # cua-driver 0.63+ exits 64 on `--socket` for local-only subcommands.
+    for local in (["list-tools"], ["describe", "click"], ["skills", "status"], ["check-update"]):
+        assert build_cua_argv(driver, socket_path, local) == [str(driver), *local]
+    assert build_cua_argv(driver, socket_path, ["status"]) == [
+        str(driver), "status", "--socket", str(socket_path)
+    ]
+    assert build_cua_argv(driver, socket_path, []) == [str(driver)]
+
+
+def test_run_cua_closes_stdin(tmp_path: Path, monkeypatch) -> None:
+    driver = tmp_path / "fake-driver"
+    driver.write_text(
+        "#!/usr/bin/env python3\n"
+        "import sys\n"
+        "print(repr(sys.stdin.read()))\n",
+        encoding="utf-8",
+    )
+    driver.chmod(0o755)
+    socket_path = tmp_path / "driver.sock"
+    socket_path.touch()
+    connection = tmp_path / "cua-connection.json"
+    _write_connection(connection, driver, socket_path)
+    monkeypatch.setenv("OPENMAUSBOT_CUA_CONNECTION_FILE", str(connection))
+
+    result = run_cua(["call", "list_apps"], timeout=5)
+
+    assert result.ok is True
+    assert result.stdout.strip() == "''"
 
 
 def test_companion_setting_write_is_guarded_and_atomic(tmp_path: Path, monkeypatch) -> None:
